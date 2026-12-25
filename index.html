@@ -577,14 +577,8 @@
                             <button type="button" id="aiTermSearchBtn" onclick="window.extractGlossaryTermsWithAI()" style="background: rgba(168,85,247,0.22); border: 1px solid rgba(168,85,247,0.45); color: #e9d5ff;" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="Link / မူရင်းစာပိုဒ်ထဲမှ လူအမည်၊ ဂိုဏ်း၊ သိုင်းကွက်နှင့် ကျင့်စဉ်အဆင့်များကို AI ဖြင့် ရှာပြီး Note နှင့် Archive ထဲ၌ မရှိသေးပါက တိုက်ရိုက်ထည့်ပေးမည်">
                                 <span>🔍 ဝေါဟာရရှာမည်</span>
                             </button>
-                            <button type="button" id="aiTermBatch5Btn" onclick="window.extractGlossaryTermsBatchWithAI(1, 5)" style="background: rgba(139,92,246,0.20); border: 1px solid rgba(139,92,246,0.45); color: #ddd6fe;" class="px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="သိမ်းထားသော မူရင်းအခန်း ၁ မှ ၅ အထိ တစ်ခါတည်း ဝေါဟာရရှာမည်">
-                                <span>🔍 ၁-၅ ခန်း</span>
-                            </button>
-                            <button type="button" id="aiTermBatch10Btn" onclick="window.extractGlossaryTermsBatchWithAI(1, 10)" style="background: rgba(124,58,237,0.22); border: 1px solid rgba(139,92,246,0.5); color: #ddd6fe;" class="px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="သိမ်းထားသော မူရင်းအခန်း ၁ မှ ၁၀ အထိ တစ်ခါတည်း ဝေါဟာရရှာမည်">
-                                <span>🔍 ၁-၁၀ ခန်း</span>
-                            </button>
-                            <button type="button" id="aiTermBatch15Btn" onclick="window.extractGlossaryTermsBatchWithAI(1, 15)" style="background: rgba(109,40,217,0.24); border: 1px solid rgba(139,92,246,0.55); color: #ede9fe;" class="px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="သိမ်းထားသော မူရင်းအခန်း ၁ မှ ၁၅ အထိ တစ်ခါတည်း ဝေါဟာရရှာမည်">
-                                <span>🔍 ၁-၁၅ ခန်း</span>
+                            <button type="button" id="aiTermBatchPickerBtn" onclick="window.openBatchGlossaryModal()" style="background: rgba(124,58,237,0.24); border: 1px solid rgba(139,92,246,0.55); color: #ede9fe;" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="သိမ်းထားသော အခန်းများထဲမှ စိတ်ကြိုက်အခန်းနံပါတ် ရွေးချယ်၍ ဝေါဟာရရှာမည် (ရှာပြီး/မရှာရသေး ကြည့်နိုင်သည်)">
+                                <span>📚 အခန်းရွေး ဝေါဟာရရှာ</span>
                             </button>
                             <button type="button" onclick="window.copyText('sourceText', 'မူရင်းစာသားကို Copy ကူးပြီးပါပြီ')" class="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-700 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap">
                                 <span>Copy</span>
@@ -1055,6 +1049,77 @@
     </div>
 
     <!-- AI GLOSSARY REVIEW & CHECKBOX MODAL (WITH IGNORE LIST) -->
+    <!-- CUSTOM CHAPTER RANGE GLOSSARY SCANNER MODAL -->
+    <div id="batchGlossaryModal" onclick="if(event.target === this) window.toggleModal('batchGlossaryModal')" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.82);">
+        <div class="glass-panel bg-slate-900 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col p-4 sm:p-5 shadow-2xl border border-purple-500/40 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-sm sm:text-base text-purple-300">📚 အခန်းစိတ်ကြိုက်ရွေး၍ ဝေါဟာရရှာမည်</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">မည်သည့်အခန်း ရှာပြီး/မရှာရသေး ကြည့်၍ စိတ်ကြိုက်ရွေးချယ်နိုင်ပါသည်</p>
+                </div>
+                <button type="button" onclick="window.toggleModal('batchGlossaryModal')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs shrink-0">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <!-- Live Stats Bar -->
+            <div id="batchGlossaryStatsBar" class="flex flex-wrap items-center gap-1.5 mb-3 text-[11px]"></div>
+
+            <!-- Custom Chapter Number Range Picker -->
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 mb-2.5 flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] text-slate-300 font-semibold shrink-0">အခန်းနံပါတ်ဖြင့် ရွေးရန်:</span>
+                    <input type="number" id="batchGlosStartInput" placeholder="မှ (ဥပမာ 271)" class="w-24 sm:w-28 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono">
+                    <span class="text-xs text-slate-400">–</span>
+                    <input type="number" id="batchGlosEndInput" placeholder="အထိ (ဥပမာ 275)" class="w-24 sm:w-28 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono">
+                    <button type="button" onclick="window.selectBatchGlossaryByRange()" style="background: rgba(168,85,247,0.25); border: 1px solid rgba(168,85,247,0.5); color: #f3e8ff;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0">
+                        ရွေးမည်
+                    </button>
+                </div>
+
+                <!-- Smart Quick-Select Buttons (Unscanned First) -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80">
+                    <button type="button" onclick="window.quickSelectBatchGlossary(5, true)" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2 py-1 rounded-lg text-[11px] font-semibold">
+                        ⏳ မရှာရသေး ၅ ခန်း
+                    </button>
+                    <button type="button" onclick="window.quickSelectBatchGlossary(10, true)" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2 py-1 rounded-lg text-[11px] font-semibold">
+                        ⏳ မရှာရသေး ၁၀ ခန်း
+                    </button>
+                    <button type="button" onclick="window.quickSelectBatchGlossary(15, true)" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2 py-1 rounded-lg text-[11px] font-semibold">
+                        ⏳ မရှာရသေး ၁၅ ခန်း
+                    </button>
+                    <button type="button" onclick="window.selectAllBatchGlossary(true)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium">
+                        ☑ အားလုံးရွေး
+                    </button>
+                    <button type="button" onclick="window.selectAllBatchGlossary(false)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium">
+                        ☐ ဖြုတ်မည်
+                    </button>
+                    <button type="button" onclick="window.clearGlossaryScannedHistory()" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-medium sm:ml-auto" title="ရှာပြီးမှတ်တမ်းအားလုံးကို ပြန်ရှင်းရန်">
+                        🔄 ရှာပြီးမှတ်တမ်းရှင်း
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Chapter Checklist -->
+            <div id="batchGlossaryChapterList" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1 max-h-[38vh]"></div>
+
+            <!-- Live Selected Preview + Start Button -->
+            <div class="mt-3 pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <div id="batchGlossarySelectedSummary" class="text-[11px] text-purple-200 bg-purple-500/10 border border-purple-500/30 rounded-xl px-3 py-2 leading-relaxed">
+                    ရွေးချယ်ထားသော အခန်းမရှိသေးပါ
+                </div>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="window.toggleModal('batchGlossaryModal')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">
+                        ပိတ်မည်
+                    </button>
+                    <button type="button" id="startBatchGlossaryScanBtn" onclick="window.runSelectedBatchGlossaryScan()" style="background: linear-gradient(90deg, #9333ea, #6366f1); color: #fff; border: none;" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-md transition active:scale-95">
+                        🔍 ရွေးထားသော အခန်းများ ဝေါဟာရရှာမည်
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="glossaryReviewModal" onclick="if(event.target === this) window.toggleModal('glossaryReviewModal')" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.84);">
         <div class="glass-panel bg-[#141518] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-purple-500/40 text-white overflow-hidden">
             <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
@@ -1538,14 +1603,8 @@
                         <button type="button" onclick="window.extractGlossaryTermsWithAI()" style="background: rgba(168,85,247,0.22); border: 1px solid rgba(168,85,247,0.45); color: #e9d5ff;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
                             🔍 AI ဝေါဟာရသစ်ရှာမည်
                         </button>
-                        <button type="button" onclick="window.extractGlossaryTermsBatchWithAI(1, 5)" style="background: rgba(139,92,246,0.20); border: 1px solid rgba(139,92,246,0.45); color: #ddd6fe;" class="px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="သိမ်းထားသော အခန်း ၁ မှ ၅ အထိ တစ်ခါတည်း ဝေါဟာရရှာမည်">
-                            🔍 ၁-၅ ခန်းရှာ
-                        </button>
-                        <button type="button" onclick="window.extractGlossaryTermsBatchWithAI(1, 10)" style="background: rgba(124,58,237,0.22); border: 1px solid rgba(139,92,246,0.5); color: #ddd6fe;" class="px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="သိမ်းထားသော အခန်း ၁ မှ ၁၀ အထိ တစ်ခါတည်း ဝေါဟာရရှာမည်">
-                            🔍 ၁-၁၀ ခန်းရှာ
-                        </button>
-                        <button type="button" onclick="window.extractGlossaryTermsBatchWithAI(1, 15)" style="background: rgba(109,40,217,0.24); border: 1px solid rgba(139,92,246,0.55); color: #ede9fe;" class="px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="သိမ်းထားသော အခန်း ၁ မှ ၁၅ အထိ တစ်ခါတည်း ဝေါဟာရရှာမည်">
-                            🔍 ၁-၁၅ ခန်းရှာ
+                        <button type="button" onclick="window.openBatchGlossaryModal()" style="background: rgba(124,58,237,0.24); border: 1px solid rgba(139,92,246,0.55); color: #ede9fe;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="သိမ်းထားသော အခန်းများထဲမှ စိတ်ကြိုက်အခန်း ရွေးချယ်၍ ဝေါဟာရရှာမည်">
+                            📚 အခန်းရွေး ဝေါဟာရရှာ
                         </button>
                         <button type="button" onclick="window.scanMatchingTermsInSource()" style="background: rgba(14,165,233,0.2); border: 1px solid rgba(14,165,233,0.45); color: #7dd3fc;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="လက်ရှိ Home ရှိ မူရင်းစာသားထဲ ပါဝင်နေသော Note နှင့် Archive ဝေါဟာရများကို စစ်ဆေးရန်">
                             🎯 မူရင်းစာထဲစစ်မည်
@@ -2857,10 +2916,15 @@
             container.innerHTML = list.map(function(item, idx) {
                 var hasChNum = (typeof item.chapterNum === 'number' && !isNaN(item.chapterNum));
                 var chBadgeText = hasChNum ? ('Chapter ' + item.chapterNum) : ('#' + (idx + 1));
+                var isScanned = isChapterGlossaryScanned(item);
+                var scannedTag = isScanned
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold shrink-0">✓ ရှာပြီး</span>'
+                    : '';
                 return '<div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/40 flex items-center justify-between gap-2">' +
                     '<div onclick="window.loadExtractedVaultItem(\'' + item.id + '\')" class="min-w-0 flex-1 cursor-pointer">' +
                         '<div class="flex items-center gap-1.5 min-w-0">' +
                             '<span class="px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-500/40 text-orange-300 text-[11px] font-bold shrink-0">' + escapeHtml(chBadgeText) + '</span>' +
+                            scannedTag +
                             '<span class="text-xs font-semibold text-slate-100 truncate">' + escapeHtml(item.title) + '</span>' +
                         '</div>' +
                         '<div class="text-[10px] text-slate-400 truncate mt-0.5">' + item.text.length.toLocaleString() + ' စာလုံး • ' + formatTimeAgo(item.timestamp) + '</div>' +
@@ -4181,6 +4245,13 @@
                     }
                 });
 
+                // Mark matching chapter in Extracted Vault as glossary-scanned
+                try {
+                    var sigNow = sourceText.slice(0, 180);
+                    var vMatch = getExtractedVault().filter(function(v) { return v && v.text && v.text.slice(0, 180) === sigNow; });
+                    if (vMatch.length > 0) markChaptersGlossaryScanned(vMatch, candidateItems.length);
+                } catch (eMark) {}
+
                 if (candidateItems.length === 0) {
                     window.showToast('စာပိုဒ်ထဲမှ ဝေါဟာရအသစ် မတွေ့ရှိပါ (ရှိပြီးသား သို့မဟုတ် Ignore List ထဲတွင် ပါဝင်ပြီးဖြစ်ပါသည်)');
                 } else {
@@ -4201,29 +4272,236 @@
             }
         };
 
-        window.extractGlossaryTermsBatchWithAI = async function(startCh, endCh) {
+        // ================= CUSTOM CHAPTER GLOSSARY SCANNER & SCANNED HISTORY TRACKER =================
+        var selectedBatchGlossaryIds = {};
+
+        function getGlossaryScannedMap() {
+            try {
+                var raw = safeGetItem('nf_glossary_scanned_chapters', '{}');
+                var obj = JSON.parse(raw);
+                return (obj && typeof obj === 'object') ? obj : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveGlossaryScannedMap(mapObj) {
+            safeSetItem('nf_glossary_scanned_chapters', JSON.stringify(mapObj || {}));
+        }
+
+        function isChapterGlossaryScanned(item) {
+            if (!item) return false;
+            var map = getGlossaryScannedMap();
+            if (item.id && map[item.id]) return true;
+            if (typeof item.chapterNum === 'number' && !isNaN(item.chapterNum) && map['ch_' + item.chapterNum]) return true;
+            return false;
+        }
+
+        function markChaptersGlossaryScanned(chapters, termsCount) {
+            if (!Array.isArray(chapters) || chapters.length === 0) return;
+            var map = getGlossaryScannedMap();
+            var now = Date.now();
+            chapters.forEach(function(ch) {
+                if (!ch) return;
+                var info = { scannedAt: now, termsFound: termsCount || 0 };
+                if (ch.id) map[ch.id] = info;
+                if (typeof ch.chapterNum === 'number' && !isNaN(ch.chapterNum)) {
+                    map['ch_' + ch.chapterNum] = info;
+                }
+            });
+            saveGlossaryScannedMap(map);
+            window.renderExtractedVaultList();
+        }
+
+        function getChapterShortLabel(item, fallbackIdx) {
+            if (item && typeof item.chapterNum === 'number' && !isNaN(item.chapterNum)) {
+                return 'Ch ' + item.chapterNum;
+            }
+            return '#' + ((fallbackIdx || 0) + 1);
+        }
+
+        window.openBatchGlossaryModal = function() {
             var vaultList = sortExtractedVaultAscending(getExtractedVault());
             if (!vaultList || vaultList.length === 0) {
-                window.showToast('အခန်း ' + startCh + ' မှ ' + endCh + ' အထိ ဝေါဟာရရှာရန် "Link မှ ထုတ်ပြီးသား မူရင်းအခန်းများ" သိုလှောင်ခန်းထဲတွင် အခန်းများ အရင်သိမ်းဆည်းပါ');
+                window.showToast('အခန်းရွေး ဝေါဟာရရှာရန် "Link မှ ထုတ်ပြီးသား မူရင်းအခန်းများ" သိုလှောင်ခန်းထဲတွင် အခန်းများ အရင်သိမ်းဆည်းပါ');
                 return;
             }
 
-            // Prefer chapters whose detected chapterNum falls within [startCh, endCh];
-            // if none match those exact numbers (e.g. chapters 51-65 or unnumbered), fall back to 1-based vault slice.
-            var selectedChapters = vaultList.filter(function(item) {
-                return typeof item.chapterNum === 'number' && !isNaN(item.chapterNum) && item.chapterNum >= startCh && item.chapterNum <= endCh;
+            // Default selection: first 5 unscanned chapters (or first 5 chapters if all are scanned)
+            selectedBatchGlossaryIds = {};
+            var unscanned = vaultList.filter(function(it) { return !isChapterGlossaryScanned(it); });
+            var defaultPool = unscanned.length > 0 ? unscanned.slice(0, 5) : vaultList.slice(0, 5);
+            defaultPool.forEach(function(it) { selectedBatchGlossaryIds[it.id] = true; });
+
+            // Pre-fill custom range inputs with the default selection's start/end chapter numbers
+            var startInp = document.getElementById('batchGlosStartInput');
+            var endInp = document.getElementById('batchGlosEndInput');
+            if (defaultPool.length > 0) {
+                var firstNum = defaultPool[0].chapterNum;
+                var lastNum = defaultPool[defaultPool.length - 1].chapterNum;
+                if (startInp) startInp.value = (typeof firstNum === 'number' && !isNaN(firstNum)) ? firstNum : '';
+                if (endInp) endInp.value = (typeof lastNum === 'number' && !isNaN(lastNum)) ? lastNum : '';
+            }
+
+            window.renderBatchGlossaryModalList();
+            var modal = document.getElementById('batchGlossaryModal');
+            if (modal && modal.classList.contains('hidden')) {
+                window.toggleModal('batchGlossaryModal');
+            }
+        };
+
+        window.renderBatchGlossaryModalList = function() {
+            var vaultList = sortExtractedVaultAscending(getExtractedVault());
+            var listEl = document.getElementById('batchGlossaryChapterList');
+            var statsEl = document.getElementById('batchGlossaryStatsBar');
+            var summaryEl = document.getElementById('batchGlossarySelectedSummary');
+            var startBtn = document.getElementById('startBatchGlossaryScanBtn');
+
+            var scannedCount = 0;
+            vaultList.forEach(function(it) { if (isChapterGlossaryScanned(it)) scannedCount++; });
+            var unscannedCount = vaultList.length - scannedCount;
+
+            if (statsEl) {
+                statsEl.innerHTML =
+                    '<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300 font-semibold">သိမ်းထားသည်: ' + vaultList.length + ' ခန်း</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold">✓ ရှာပြီး: ' + scannedCount + ' ခန်း</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-semibold">⏳ မရှာရသေး: ' + unscannedCount + ' ခန်း</span>';
+            }
+
+            var selectedLabels = [];
+            if (listEl) {
+                listEl.innerHTML = vaultList.map(function(item, idx) {
+                    var checked = !!selectedBatchGlossaryIds[item.id];
+                    var scanned = isChapterGlossaryScanned(item);
+                    var chLabel = getChapterShortLabel(item, idx);
+                    if (checked) selectedLabels.push(chLabel);
+
+                    var statusBadge = scanned
+                        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold shrink-0">✓ ရှာပြီး</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold shrink-0">မရှာရသေး</span>';
+
+                    var rowBorder = checked
+                        ? 'border-purple-500/70 bg-purple-500/10'
+                        : 'border-slate-800 bg-slate-950/70 hover:border-slate-700';
+
+                    return '<label class="flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition ' + rowBorder + '">' +
+                        '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="window.toggleBatchGlossaryChapter(\'' + item.id + '\', this.checked)" class="accent-purple-500 w-4 h-4 shrink-0">' +
+                        '<span class="px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-500/40 text-orange-300 text-[11px] font-bold shrink-0">' + escapeHtml(chLabel) + '</span>' +
+                        '<div class="min-w-0 flex-1">' +
+                            '<div class="text-xs font-medium text-slate-100 truncate">' + escapeHtml(item.title) + '</div>' +
+                            '<div class="text-[10px] text-slate-400">' + item.text.length.toLocaleString() + ' စာလုံး</div>' +
+                        '</div>' +
+                        statusBadge +
+                    '</label>';
+                }).join('');
+            }
+
+            if (summaryEl) {
+                if (selectedLabels.length === 0) {
+                    summaryEl.textContent = 'ရွေးချယ်ထားသော အခန်းမရှိသေးပါ — အပေါ်မှ အခန်းများကို အမှန်ခြစ်၍ ရွေးချယ်ပါ';
+                } else {
+                    var previewText = selectedLabels.length <= 12
+                        ? selectedLabels.join(', ')
+                        : (selectedLabels.slice(0, 10).join(', ') + ' ... ' + selectedLabels[selectedLabels.length - 1]);
+                    summaryEl.textContent = 'ရွေးချယ်ထားသည် (' + selectedLabels.length + ' ခန်း): ' + previewText;
+                }
+            }
+            if (startBtn) {
+                startBtn.disabled = selectedLabels.length === 0;
+                startBtn.textContent = selectedLabels.length > 0
+                    ? ('🔍 ရွေးထားသော (' + selectedLabels.length + ') ခန်း ဝေါဟာရရှာမည်')
+                    : '🔍 အခန်းအရင်ရွေးချယ်ပါ';
+            }
+        };
+
+        window.toggleBatchGlossaryChapter = function(id, isChecked) {
+            if (isChecked) selectedBatchGlossaryIds[id] = true;
+            else delete selectedBatchGlossaryIds[id];
+            window.renderBatchGlossaryModalList();
+        };
+
+        window.selectBatchGlossaryByRange = function() {
+            var startVal = parseInt((document.getElementById('batchGlosStartInput') || {}).value, 10);
+            var endVal = parseInt((document.getElementById('batchGlosEndInput') || {}).value, 10);
+            if (isNaN(startVal) || isNaN(endVal)) {
+                window.showToast('အစအခန်းနံပါတ် နှင့် အဆုံးအခန်းနံပါတ် နှစ်ခုလုံး ထည့်ပါ (ဥပမာ - 271 မှ 275)');
+                return;
+            }
+            var lo = Math.min(startVal, endVal);
+            var hi = Math.max(startVal, endVal);
+            var vaultList = sortExtractedVaultAscending(getExtractedVault());
+            selectedBatchGlossaryIds = {};
+            var matched = 0;
+            vaultList.forEach(function(it) {
+                if (typeof it.chapterNum === 'number' && !isNaN(it.chapterNum) && it.chapterNum >= lo && it.chapterNum <= hi) {
+                    selectedBatchGlossaryIds[it.id] = true;
+                    matched++;
+                }
             });
-            var usedPositionFallback = false;
-            if (selectedChapters.length === 0) {
-                selectedChapters = vaultList.slice(Math.max(0, startCh - 1), endCh);
-                usedPositionFallback = true;
+            window.renderBatchGlossaryModalList();
+            if (matched === 0) {
+                window.showToast('သိုလှောင်ခန်းထဲတွင် Chapter ' + lo + ' မှ ' + hi + ' အတွင်း အခန်းမတွေ့ရှိပါ');
+            } else {
+                window.showToast('Chapter ' + lo + ' မှ ' + hi + ' အတွင်း (' + matched + ') ခန်းကို ရွေးချယ်ပြီးပါပြီ');
             }
-            if (selectedChapters.length === 0) {
-                window.showToast('သိုလှောင်ခန်းထဲတွင် အခန်း ' + startCh + ' မှ ' + endCh + ' အတွင်း အခန်းမတွေ့ရှိပါ');
+        };
+
+        window.quickSelectBatchGlossary = function(count, onlyUnscanned) {
+            var vaultList = sortExtractedVaultAscending(getExtractedVault());
+            var pool = onlyUnscanned ? vaultList.filter(function(it) { return !isChapterGlossaryScanned(it); }) : vaultList;
+            if (pool.length === 0) {
+                window.showToast('သိမ်းထားသော အခန်းအားလုံး ဝေါဟာရရှာပြီးသားဖြစ်နေပါသည် (ပြန်ရှာလိုပါက ကိုယ်တိုင်အမှန်ခြစ်၍ ရွေးနိုင်သည်)');
                 return;
             }
+            var picked = pool.slice(0, count);
+            selectedBatchGlossaryIds = {};
+            picked.forEach(function(it) { selectedBatchGlossaryIds[it.id] = true; });
 
-            var batchBtnIds = ['aiTermSearchBtn', 'aiTermBatch5Btn', 'aiTermBatch10Btn', 'aiTermBatch15Btn'];
+            var startInp = document.getElementById('batchGlosStartInput');
+            var endInp = document.getElementById('batchGlosEndInput');
+            if (picked.length > 0) {
+                if (startInp && typeof picked[0].chapterNum === 'number') startInp.value = picked[0].chapterNum;
+                if (endInp && typeof picked[picked.length - 1].chapterNum === 'number') endInp.value = picked[picked.length - 1].chapterNum;
+            }
+            window.renderBatchGlossaryModalList();
+        };
+
+        window.selectAllBatchGlossary = function(selectAll) {
+            var vaultList = sortExtractedVaultAscending(getExtractedVault());
+            selectedBatchGlossaryIds = {};
+            if (selectAll) {
+                vaultList.forEach(function(it) { selectedBatchGlossaryIds[it.id] = true; });
+            }
+            window.renderBatchGlossaryModalList();
+        };
+
+        window.clearGlossaryScannedHistory = function() {
+            window.askConfirmModal('ဝေါဟာရရှာပြီးသား အခန်းမှတ်တမ်းအားလုံးကို ရှင်းလင်းမည်လား? (Note ထဲသိမ်းပြီးသား ဝေါဟာရများ မပျက်ပါ)', function() {
+                saveGlossaryScannedMap({});
+                window.renderExtractedVaultList();
+                window.renderBatchGlossaryModalList();
+                window.showToast('ဝေါဟာရရှာပြီးသား အခန်းမှတ်တမ်းကို ရှင်းလင်းပြီးပါပြီ');
+            });
+        };
+
+        window.runSelectedBatchGlossaryScan = async function() {
+            var vaultList = sortExtractedVaultAscending(getExtractedVault());
+            var selectedChapters = vaultList.filter(function(it) { return !!selectedBatchGlossaryIds[it.id]; });
+            if (selectedChapters.length === 0) {
+                window.showToast('ဝေါဟာရရှာရန် အခန်းအနည်းဆုံး ၁ ခန်း ရွေးချယ်ပါ');
+                return;
+            }
+            var modal = document.getElementById('batchGlossaryModal');
+            if (modal && !modal.classList.contains('hidden')) {
+                window.toggleModal('batchGlossaryModal');
+            }
+            await window.extractGlossaryTermsBatchChaptersWithAI(selectedChapters);
+        };
+
+        window.extractGlossaryTermsBatchChaptersWithAI = async function(selectedChapters) {
+            if (!Array.isArray(selectedChapters) || selectedChapters.length === 0) return;
+
+            var batchBtnIds = ['aiTermSearchBtn', 'aiTermBatchPickerBtn'];
             batchBtnIds.forEach(function(id) {
                 var b = document.getElementById(id);
                 if (b) b.disabled = true;
@@ -4275,7 +4553,7 @@
                 chunks.push(selectedChapters.slice(c, c + chunkSize));
             }
 
-            var scannedCount = 0;
+            var scannedChaptersDone = [];
             var abortedMidway = false;
 
             try {
@@ -4285,11 +4563,10 @@
                         break;
                     }
                     var chunk = chunks[bIdx];
-                    var firstItem = chunk[0];
-                    var lastItem = chunk[chunk.length - 1];
-                    var firstLabel = (typeof firstItem.chapterNum === 'number' && !isNaN(firstItem.chapterNum)) ? ('Ch ' + firstItem.chapterNum) : ('#' + (bIdx * chunkSize + 1));
-                    var lastLabel = (typeof lastItem.chapterNum === 'number' && !isNaN(lastItem.chapterNum)) ? ('Ch ' + lastItem.chapterNum) : ('#' + (bIdx * chunkSize + chunk.length));
-                    var chunkRangeLabel = chunk.length === 1 ? firstLabel : (firstLabel + '–' + lastLabel);
+                    var chunkLabels = chunk.map(function(ch, idx) { return getChapterShortLabel(ch, bIdx * chunkSize + idx); });
+                    var chunkRangeLabel = chunkLabels.length === 1
+                        ? chunkLabels[0]
+                        : (chunkLabels[0] + '–' + chunkLabels[chunkLabels.length - 1]);
 
                     setStatusBar(true, '🔍 ဝေါဟာရရှာနေသည် (' + chunkRangeLabel + ' • အပိုင်း ' + (bIdx + 1) + '/' + chunks.length + ')...', true);
 
@@ -4317,7 +4594,6 @@
                             fallbackGlossaryPairs.push(pairStr);
                         }
                     });
-                    // Include terms already found in earlier chunks so later chunks stay consistent & skip duplicates
                     candidateItems.forEach(function(ci) {
                         matchedGlossaryPairs.push(ci.source + ' = ' + ci.target);
                     });
@@ -4342,6 +4618,7 @@
                     ].join('\n');
 
                     var result = await callGeminiWithFailover(prompt, 'You are a strict, precise Xianxia glossary extractor who never outputs duplicates or generic words.', activeTranslationAbortController.signal);
+                    var chunkNewCount = 0;
                     var lines = result.split(/\n+/);
                     lines.forEach(function(line) {
                         var parsed = parseNoteLineStructured(line, 0);
@@ -4354,6 +4631,7 @@
                             seenNew[key] = true;
                             existingMap[key] = true;
                             existingKeysList.push(key);
+                            chunkNewCount++;
                             var cat = validCats.indexOf(parsed.category) !== -1 ? parsed.category : 'အခြား';
                             var matchedRootRule = null;
                             var candLower = parsed.source.toLowerCase();
@@ -4382,12 +4660,19 @@
                             });
                         }
                     });
-                    scannedCount += chunk.length;
+                    markChaptersGlossaryScanned(chunk, chunkNewCount);
+                    scannedChaptersDone = scannedChaptersDone.concat(chunk);
                 }
+
+                var doneRangeDesc = scannedChaptersDone.length === 1
+                    ? getChapterShortLabel(scannedChaptersDone[0], 0)
+                    : (scannedChaptersDone.length > 1
+                        ? (getChapterShortLabel(scannedChaptersDone[0], 0) + '–' + getChapterShortLabel(scannedChaptersDone[scannedChaptersDone.length - 1], scannedChaptersDone.length - 1) + ' (' + scannedChaptersDone.length + ' ခန်း)')
+                        : '0 ခန်း');
 
                 if (candidateItems.length === 0) {
                     if (!abortedMidway) {
-                        window.showToast('အခန်း (' + scannedCount + ') ခန်းထဲမှ ဝေါဟာရအသစ် မတွေ့ရှိပါ (ရှိပြီးသား သို့မဟုတ် Ignore List ထဲတွင် ပါဝင်ပြီးဖြစ်ပါသည်)');
+                        window.showToast(doneRangeDesc + ' ကို စစ်ဆေးပြီးပါပြီ — ဝေါဟာရအသစ် မတွေ့ရှိပါ (✓ ရှာပြီးဟု မှတ်သားပြီးပါပြီ)');
                     }
                 } else {
                     pendingReviewedTerms = candidateItems;
@@ -4396,10 +4681,7 @@
                     if (revModal && revModal.classList.contains('hidden')) {
                         window.toggleModal('glossaryReviewModal');
                     }
-                    var rangeDesc = usedPositionFallback
-                        ? ('သိမ်းထားသော အခန်း ' + scannedCount + ' ခန်း')
-                        : ('အခန်း ' + startCh + '–' + endCh + ' (' + scannedCount + ' ခန်း)');
-                    window.showToast(rangeDesc + ' မှ ဝေါဟာရအသစ် (' + candidateItems.length + ') ခု တွေ့ရှိပါသည် — စစ်ဆေးရွေးချယ်ပြီး Note ထဲထည့်ပါ');
+                    window.showToast(doneRangeDesc + ' မှ ဝေါဟာရအသစ် (' + candidateItems.length + ') ခု တွေ့ရှိပါသည် — စစ်ဆေးရွေးချယ်ပြီး Note ထဲထည့်ပါ');
                 }
             } catch (err) {
                 if (candidateItems.length > 0) {
@@ -4409,7 +4691,7 @@
                     if (revModalErr && revModalErr.classList.contains('hidden')) {
                         window.toggleModal('glossaryReviewModal');
                     }
-                    window.showToast('အခန်း ' + scannedCount + ' ခန်းမှ တွေ့ရှိပြီးသား ဝေါဟာရ (' + candidateItems.length + ') ခုကို ပြသထားပါသည်');
+                    window.showToast('အခန်း ' + scannedChaptersDone.length + ' ခန်းမှ တွေ့ရှိပြီးသား ဝေါဟာရ (' + candidateItems.length + ') ခုကို ပြသထားပါသည်');
                 } else if (err && err.name !== 'AbortError') {
                     window.showToast(err.message || 'အခန်းများစုပေါင်း ဝေါဟာရရှာဖွေရာတွင် အဆင်မပြေပါ');
                 }
@@ -4432,7 +4714,7 @@
             if (exBtn) exBtn.disabled = false;
             var trBtn = document.getElementById('translateBtn');
             if (trBtn) trBtn.disabled = false;
-            ['aiTermSearchBtn', 'aiTermBatch5Btn', 'aiTermBatch10Btn', 'aiTermBatch15Btn'].forEach(function(id) {
+            ['aiTermSearchBtn', 'aiTermBatchPickerBtn'].forEach(function(id) {
                 var b = document.getElementById(id);
                 if (b) b.disabled = false;
             });
