@@ -44,12 +44,36 @@
         html, body {
             max-width: 100%;
             overflow-x: hidden;
+            overflow-x: clip;
         }
         #bgOverlay, header, main, section {
             max-width: 100%;
         }
         #bgOverlay {
             overflow-x: hidden;
+            overflow-x: clip;
+            padding-top: calc(54px + env(safe-area-inset-top, 0px));
+        }
+        @media (min-width: 640px) {
+            #bgOverlay {
+                padding-top: calc(66px + env(safe-area-inset-top, 0px));
+            }
+        }
+        .top-fixed-navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+            width: 100%;
+            padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+        }
+        @media (min-width: 640px) {
+            .top-fixed-navbar {
+                padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+            }
         }
         body {
             background-color: #0b0c10;
@@ -109,11 +133,19 @@
         }
 
         .bottom-nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+            width: 100%;
             background-color: rgba(20, 21, 23, 0.96);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-top: 1px solid #26282c;
             padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
         }
         html:not(.dark) .bottom-nav-bar {
             background-color: rgba(255, 255, 255, 0.96);
@@ -349,11 +381,8 @@
     <input type="file" id="sqlImportFileInput" accept=".sql,.txt,.json" class="hidden" onchange="window.handleSqlFileImport(event)">
     <input type="file" id="sourceTxtFileInput" accept=".txt,.md,.html,.htm,.mhtml" class="hidden" onchange="window.handleSourceTxtUpload(event)">
 
-    <!-- Background Overlay Layer -->
-    <div id="bgOverlay" class="bg-overlay-layer min-h-screen flex flex-col">
-
-        <!-- Top Navbar -->
-        <header class="glass-panel sticky top-0 z-30 w-full px-2.5 py-2 sm:px-6 sm:py-3 shadow-sm overflow-hidden">
+    <!-- Fixed Top Navbar (Always pinned at top) -->
+    <header class="top-fixed-navbar glass-panel fixed top-0 left-0 right-0 z-40 w-full px-2.5 pb-2 sm:px-6 sm:pb-3 shadow-md overflow-hidden">
             <div class="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 min-w-0 w-full">
                 <!-- Brand -->
                 <div onclick="window.switchTab('home')" class="flex items-center gap-2 sm:gap-2.5 cursor-pointer min-w-0 shrink-0 sm:shrink">
@@ -400,7 +429,10 @@
                     </button>
                 </div>
             </div>
-        </header>
+    </header>
+
+    <!-- Background Overlay Layer -->
+    <div id="bgOverlay" class="bg-overlay-layer min-h-screen flex flex-col">
 
         <!-- ================= 1. HOME VIEW (TRANSLATOR WORKSPACE) ================= -->
         <main id="viewHome" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 flex flex-col gap-4 sm:gap-6">
