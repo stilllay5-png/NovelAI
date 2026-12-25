@@ -5717,6 +5717,36 @@
                 '<body style="font-family: Pyidaungsu, Padauk, Myanmar3, serif;">' + bodyBlocks + '</body></html>';
         }
 
+        function sanitizeDownloadFileName(rawName, fallback) {
+            var cleaned = String(rawName || '')
+                .replace(/^[#*=\-\s]+/, '')
+                .replace(/[\\/:*?"<>|\r\n\t]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .replace(/^[.\s]+|[.\s]+$/g, '')
+                .slice(0, 80)
+                .trim();
+            return cleaned || (fallback || 'Novel_Chapter');
+        }
+
+        function extractChapterTitleForFileName(translatedText, fallback) {
+            var lines = String(translatedText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+            var firstLine = lines.length > 0 ? lines[0] : '';
+            if (firstLine && firstLine.length <= 85) {
+                return sanitizeDownloadFileName(firstLine, fallback || 'Chapter');
+            }
+            // Fallback to sourceText first line or URL chapter number if first translated line is a long paragraph
+            var srcEl = document.getElementById('sourceText');
+            var urlEl = document.getElementById('novelUrl');
+            var srcText = srcEl ? srcEl.value.trim() : '';
+            var srcFirstLine = srcText ? srcText.split(/\r?\n/)[0].trim() : '';
+            if (srcFirstLine && srcFirstLine.length <= 85) {
+                return sanitizeDownloadFileName(srcFirstLine, fallback || 'Chapter');
+            }
+            var detectedNum = extractChapterNumberFromSource(firstLine, urlEl ? urlEl.value : '', srcText);
+            if (detectedNum !== null) return 'Chapter_' + detectedNum;
+            return sanitizeDownloadFileName(firstLine.slice(0, 60), fallback || 'Chapter');
+        }
+
         window.downloadWordDocument = function(prefix) {
             var novelSel = document.getElementById(prefix + 'WordNovelSelect');
             var startInp = document.getElementById(prefix + 'WordStartCh');
@@ -5737,7 +5767,20 @@
             var selectedChapters = chronological.slice(s - 1, e);
             var docHtml = buildCleanWordHtmlDocument(selectedChapters);
             var blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
-            var fileName = 'Chapters_' + s + '_to_' + e + '.doc';
+
+            var baseName = '';
+            if (selectedChapters.length === 1) {
+                baseName = sanitizeDownloadFileName(selectedChapters[0].label || ((novel.title || 'Novel') + ' - Chapter ' + s), 'Chapter_' + s);
+            } else {
+                var firstLbl = sanitizeDownloadFileName(selectedChapters[0].label || ('Ch ' + s), 'Ch ' + s).slice(0, 28);
+                var lastLbl = sanitizeDownloadFileName(selectedChapters[selectedChapters.length - 1].label || ('Ch ' + e), 'Ch ' + e).slice(0, 28);
+                var novelPart = sanitizeDownloadFileName(novel.title || '', '').slice(0, 35);
+                baseName = sanitizeDownloadFileName(
+                    (novelPart ? (novelPart + ' - ') : '') + firstLbl + ' မှ ' + lastLbl,
+                    'Chapters_' + s + '_to_' + e
+                );
+            }
+            var fileName = baseName + '.doc';
 
             triggerMobileSafeDownload(blob, fileName, 'application/msword');
             if (prefix === 'modal') window.toggleModal('wordExportModal');
@@ -5755,8 +5798,9 @@
             var body = lines.slice(1).join('\n\n') || text;
             var docHtml = buildCleanWordHtmlDocument([{ label: title, content: body }]);
             var blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
-            triggerMobileSafeDownload(blob, 'Translated_Chapter.doc', 'application/msword');
-            window.showToast('Microsoft Word (.doc) ဖိုင်ထုတ်ပြီးပါပြီ');
+            var fileName = extractChapterTitleForFileName(text, 'Chapter') + '.doc';
+            triggerMobileSafeDownload(blob, fileName, 'application/msword');
+            window.showToast('Microsoft Word (' + fileName + ') ဖိုင်ထုတ်ပြီးပါပြီ');
         };
 
         window.exportHomeTranslatedTxt = function() {
@@ -5766,8 +5810,9 @@
                 return;
             }
             var blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
-            triggerMobileSafeDownload(blob, 'Translated_Chapter.txt', 'text/plain');
-            window.showToast('.TXT ဖိုင်ထုတ်ယူပြီးပါပြီ');
+            var fileName = extractChapterTitleForFileName(text, 'Chapter') + '.txt';
+            triggerMobileSafeDownload(blob, fileName, 'text/plain');
+            window.showToast('.TXT (' + fileName + ') ဖိုင်ထုတ်ယူပြီးပါပြီ');
         };
 
         window.exportSingleModalChapterWord = function() {
@@ -5775,16 +5820,18 @@
             var content = document.getElementById('modalChapterContentTextarea').value;
             var docHtml = buildCleanWordHtmlDocument([{ label: label, content: content }]);
             var blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
-            triggerMobileSafeDownload(blob, (label || 'Chapter') + '.doc', 'application/msword');
-            window.showToast('Microsoft Word (.doc) ဖိုင်ထုတ်ပြီးပါပြီ');
+            var fileName = sanitizeDownloadFileName(label, 'Chapter') + '.doc';
+            triggerMobileSafeDownload(blob, fileName, 'application/msword');
+            window.showToast('Microsoft Word (' + fileName + ') ဖိုင်ထုတ်ပြီးပါပြီ');
         };
 
         window.exportSingleModalChapterTxt = function() {
             var label = document.getElementById('modalChapterLabelInput').value.trim();
             var content = document.getElementById('modalChapterContentTextarea').value;
             var blob = new Blob([label + '\n\n' + content], { type: 'text/plain;charset=utf-8;' });
-            triggerMobileSafeDownload(blob, (label || 'Chapter') + '.txt', 'text/plain');
-            window.showToast('.TXT ဖိုင်ထုတ်ပြီးပါပြီ');
+            var fileName = sanitizeDownloadFileName(label, 'Chapter') + '.txt';
+            triggerMobileSafeDownload(blob, fileName, 'text/plain');
+            window.showToast('.TXT (' + fileName + ') ဖိုင်ထုတ်ပြီးပါပြီ');
         };
 
         window.exportNovelAsTxt = function() {
@@ -5797,42 +5844,81 @@
                 return c.label + '\n\n' + c.content;
             }).join('\n\n====================================\n\n');
             var blob = new Blob([novel.title + '\n\n' + fullTxt], { type: 'text/plain;charset=utf-8;' });
-            triggerMobileSafeDownload(blob, novel.title + '_Full.txt', 'text/plain');
-            window.showToast('ဝတ္ထုတစ်အုပ်လုံးကို .TXT ဖိုင်ထုတ်ပြီးပါပြီ');
+            var fileName = sanitizeDownloadFileName(novel.title, 'Novel') + '_Full.txt';
+            triggerMobileSafeDownload(blob, fileName, 'text/plain');
+            window.showToast('ဝတ္ထုတစ်အုပ်လုံးကို (' + fileName + ') ဖိုင်ထုတ်ပြီးပါပြီ');
         };
 
-        // ================= MOBILE SAFE FILE DOWNLOAD HELPER =================
+        // ================= MOBILE SAFE DIRECT-TO-PHONE FILE DOWNLOAD HELPER =================
+        var lastGeneratedBlobObj = null;
+
         function triggerMobileSafeDownload(blob, filename, mimeType) {
-            if (lastGeneratedBlobUrl) {
-                try { URL.revokeObjectURL(lastGeneratedBlobUrl); } catch (e) {}
-            }
-            var url = URL.createObjectURL(blob);
+            // Preserve extension while cleaning illegal Android/Windows filename characters
+            var extMatch = String(filename || '').match(/(\.[a-zA-Z0-9]{1,8})$/);
+            var ext = extMatch ? extMatch[1] : '';
+            var basePart = ext ? String(filename).slice(0, -ext.length) : String(filename || '');
+            var safeFilename = sanitizeDownloadFileName(basePart, 'NovelFlow_File') + ext;
+
+            // Force application/octet-stream on the download Blob so Android Chrome / Samsung / Safari
+            // always saves directly into the phone's Downloads folder instead of failing to preview .doc
+            var downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
+            var prevUrl = lastGeneratedBlobUrl;
+            var url = URL.createObjectURL(downloadBlob);
             lastGeneratedBlobUrl = url;
+            lastGeneratedBlobObj = blob;
+            if (prevUrl) {
+                setTimeout(function() {
+                    try { URL.revokeObjectURL(prevUrl); } catch (e) {}
+                }, 60000);
+            }
+
             try {
-                lastGeneratedFileObj = new File([blob], filename, { type: mimeType });
+                lastGeneratedFileObj = new File([blob], safeFilename, { type: mimeType || 'application/octet-stream' });
             } catch (e) {
                 lastGeneratedFileObj = null;
             }
 
+            // Trigger direct browser download immediately
             var a = document.createElement('a');
+            a.style.display = 'none';
             a.href = url;
-            a.download = filename;
+            a.download = safeFilename;
+            a.rel = 'noopener';
             document.body.appendChild(a);
             a.click();
-            document.body.removeChild(a);
+            setTimeout(function() {
+                try { document.body.removeChild(a); } catch (e) {}
+            }, 300);
 
+            // Populate persistent Mobile Download Banner (with direct download + Data-URI fallback + Native Share/Save)
             var bar = document.getElementById('mobileDownloadBar');
             var nameEl = document.getElementById('mobileDownloadFileName');
             var linkEl = document.getElementById('mobileDirectDownloadLink');
             if (bar && nameEl && linkEl) {
-                nameEl.textContent = filename;
+                nameEl.textContent = safeFilename;
                 linkEl.href = url;
-                linkEl.download = filename;
+                linkEl.setAttribute('download', safeFilename);
                 bar.classList.remove('hidden');
+
+                // For Android WebViews / local file viewers where blob: URLs may be blocked,
+                // upgrade the direct banner link to a data:application/octet-stream;base64 URI for files <= 3.5MB
+                if (downloadBlob.size <= 3670016 && typeof FileReader !== 'undefined') {
+                    try {
+                        var fr = new FileReader();
+                        fr.onload = function() {
+                            if (fr.result && lastGeneratedBlobUrl === url) {
+                                linkEl.href = fr.result;
+                                linkEl.setAttribute('download', safeFilename);
+                            }
+                        };
+                        fr.readAsDataURL(downloadBlob);
+                    } catch (eFr) {}
+                }
+
                 if (mobileDownloadBarTimer) clearTimeout(mobileDownloadBarTimer);
                 mobileDownloadBarTimer = setTimeout(function() {
                     bar.classList.add('hidden');
-                }, 14000);
+                }, 30000);
             }
         }
 
@@ -5842,17 +5928,38 @@
         };
 
         window.shareLastDownloadedFile = async function() {
+            // 1. Native Android/iOS Share Sheet (Save to Files / Telegram / Drive / WPS / Word)
             if (navigator.share && lastGeneratedFileObj) {
                 try {
-                    await navigator.share({
-                        files: [lastGeneratedFileObj],
-                        title: lastGeneratedFileObj.name
-                    });
-                } catch (e) {}
-            } else {
-                var linkEl = document.getElementById('mobileDirectDownloadLink');
-                if (linkEl) linkEl.click();
+                    if (!navigator.canShare || navigator.canShare({ files: [lastGeneratedFileObj] })) {
+                        await navigator.share({
+                            files: [lastGeneratedFileObj],
+                            title: lastGeneratedFileObj.name
+                        });
+                        return;
+                    }
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                }
             }
+            // 2. Modern File System Access API (Direct Save Picker where supported)
+            if (window.showSaveFilePicker && lastGeneratedBlobObj && lastGeneratedFileObj) {
+                try {
+                    var handle = await window.showSaveFilePicker({
+                        suggestedName: lastGeneratedFileObj.name
+                    });
+                    var writable = await handle.createWritable();
+                    await writable.write(lastGeneratedBlobObj);
+                    await writable.close();
+                    window.showToast('ဖိုင်ကို ဖုန်းထဲသို့ တိုက်ရိုက်သိမ်းဆည်းပြီးပါပြီ');
+                    return;
+                } catch (eSave) {
+                    if (eSave && eSave.name === 'AbortError') return;
+                }
+            }
+            // 3. Fallback click on direct download link (which has Data-URI fallback for WebViews)
+            var linkEl = document.getElementById('mobileDirectDownloadLink');
+            if (linkEl) linkEl.click();
         };
 
         // ================= TEXT FORMATTING, WORKSPACE & UI UTILITIES =================
