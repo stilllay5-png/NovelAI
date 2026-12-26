@@ -40,7 +40,7 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          npx cap init "NovelAI1" "com.novelai1.app" --web-dir www
+          npx cap init "Mg Khant" "com.novelai2.app" --web-dir www
           npx cap add android
 
       - name: Apply App Icon (if icon.png exists)
