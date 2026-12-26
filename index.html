@@ -1839,7 +1839,7 @@
     </div>
 
     <!-- Mobile Safe Download Ready Banner -->
-    <div id="mobileDownloadBar" class="fixed bottom-24 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-md z-50 hidden">
+    <div id="mobileDownloadBar" class="fixed bottom-24 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-md hidden" style="z-index: 65;">
         <div class="glass-panel bg-slate-900/98 text-white p-3.5 rounded-2xl shadow-2xl border border-blue-500/60 flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -1849,7 +1849,7 @@
                         <div id="mobileDownloadFileName" class="text-[11px] text-slate-300 truncate">chapter.doc</div>
                     </div>
                 </div>
-                <button type="button" onclick="window.closeMobileDownloadBar()" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-xs">✕</button>
+                <button type="button" onclick="window.closeMobileDownloadBar()" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-xs shrink-0">✕</button>
             </div>
             <div class="flex items-center gap-2">
                 <a id="mobileDirectDownloadLink" href="#" download="" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold text-center shadow-lg" style="background: #2563eb; color: #fff; text-decoration: none;">
@@ -1862,8 +1862,8 @@
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-24 right-5 left-5 sm:left-auto sm:max-w-md z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none" style="bottom: 92px; right: 20px;">
+    <!-- Toast Notification (Top-positioned so it NEVER covers Mobile Download Bar) -->
+    <div id="toast" class="fixed top-16 sm:top-20 right-3 left-3 sm:left-auto sm:max-w-md opacity-0 transition-all duration-300 pointer-events-none" style="z-index: 70; transform: translateY(-96px);">
         <div class="glass-panel bg-slate-900/95 text-white px-4 py-3 rounded-xl shadow-xl flex items-start gap-2.5 text-xs sm:text-sm border border-orange-500/40">
             <span class="text-[#ff7a00] font-bold" style="color: #ff7a00;">✓</span>
             <span id="toastMsg" class="leading-relaxed break-words">အောင်မြင်ပါသည်</span>
@@ -5849,23 +5849,16 @@
             window.showToast('ဝတ္ထုတစ်အုပ်လုံးကို (' + fileName + ') ဖိုင်ထုတ်ပြီးပါပြီ');
         };
 
-        // ================= MOBILE SAFE DIRECT-TO-PHONE FILE DOWNLOAD HELPER =================
-        var lastGeneratedBlobObj = null;
-
+        // ================= MOBILE SAFE FILE DOWNLOAD HELPER =================
         function triggerMobileSafeDownload(blob, filename, mimeType) {
-            // Preserve extension while cleaning illegal Android/Windows filename characters
             var extMatch = String(filename || '').match(/(\.[a-zA-Z0-9]{1,8})$/);
             var ext = extMatch ? extMatch[1] : '';
             var basePart = ext ? String(filename).slice(0, -ext.length) : String(filename || '');
             var safeFilename = sanitizeDownloadFileName(basePart, 'NovelFlow_File') + ext;
 
-            // Force application/octet-stream on the download Blob so Android Chrome / Samsung / Safari
-            // always saves directly into the phone's Downloads folder instead of failing to preview .doc
-            var downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
             var prevUrl = lastGeneratedBlobUrl;
-            var url = URL.createObjectURL(downloadBlob);
+            var url = URL.createObjectURL(blob);
             lastGeneratedBlobUrl = url;
-            lastGeneratedBlobObj = blob;
             if (prevUrl) {
                 setTimeout(function() {
                     try { URL.revokeObjectURL(prevUrl); } catch (e) {}
@@ -5873,52 +5866,30 @@
             }
 
             try {
-                lastGeneratedFileObj = new File([blob], safeFilename, { type: mimeType || 'application/octet-stream' });
+                lastGeneratedFileObj = new File([blob], safeFilename, { type: mimeType || blob.type });
             } catch (e) {
                 lastGeneratedFileObj = null;
             }
 
-            // Trigger direct browser download immediately
             var a = document.createElement('a');
-            a.style.display = 'none';
             a.href = url;
             a.download = safeFilename;
-            a.rel = 'noopener';
             document.body.appendChild(a);
             a.click();
-            setTimeout(function() {
-                try { document.body.removeChild(a); } catch (e) {}
-            }, 300);
+            document.body.removeChild(a);
 
-            // Populate persistent Mobile Download Banner (with direct download + Data-URI fallback + Native Share/Save)
             var bar = document.getElementById('mobileDownloadBar');
             var nameEl = document.getElementById('mobileDownloadFileName');
             var linkEl = document.getElementById('mobileDirectDownloadLink');
             if (bar && nameEl && linkEl) {
                 nameEl.textContent = safeFilename;
                 linkEl.href = url;
-                linkEl.setAttribute('download', safeFilename);
+                linkEl.download = safeFilename;
                 bar.classList.remove('hidden');
-
-                // For Android WebViews / local file viewers where blob: URLs may be blocked,
-                // upgrade the direct banner link to a data:application/octet-stream;base64 URI for files <= 3.5MB
-                if (downloadBlob.size <= 3670016 && typeof FileReader !== 'undefined') {
-                    try {
-                        var fr = new FileReader();
-                        fr.onload = function() {
-                            if (fr.result && lastGeneratedBlobUrl === url) {
-                                linkEl.href = fr.result;
-                                linkEl.setAttribute('download', safeFilename);
-                            }
-                        };
-                        fr.readAsDataURL(downloadBlob);
-                    } catch (eFr) {}
-                }
-
                 if (mobileDownloadBarTimer) clearTimeout(mobileDownloadBarTimer);
                 mobileDownloadBarTimer = setTimeout(function() {
                     bar.classList.add('hidden');
-                }, 30000);
+                }, 20000);
             }
         }
 
@@ -5928,36 +5899,17 @@
         };
 
         window.shareLastDownloadedFile = async function() {
-            // 1. Native Android/iOS Share Sheet (Save to Files / Telegram / Drive / WPS / Word)
             if (navigator.share && lastGeneratedFileObj) {
                 try {
-                    if (!navigator.canShare || navigator.canShare({ files: [lastGeneratedFileObj] })) {
-                        await navigator.share({
-                            files: [lastGeneratedFileObj],
-                            title: lastGeneratedFileObj.name
-                        });
-                        return;
-                    }
+                    await navigator.share({
+                        files: [lastGeneratedFileObj],
+                        title: lastGeneratedFileObj.name
+                    });
+                    return;
                 } catch (e) {
                     if (e && e.name === 'AbortError') return;
                 }
             }
-            // 2. Modern File System Access API (Direct Save Picker where supported)
-            if (window.showSaveFilePicker && lastGeneratedBlobObj && lastGeneratedFileObj) {
-                try {
-                    var handle = await window.showSaveFilePicker({
-                        suggestedName: lastGeneratedFileObj.name
-                    });
-                    var writable = await handle.createWritable();
-                    await writable.write(lastGeneratedBlobObj);
-                    await writable.close();
-                    window.showToast('ဖိုင်ကို ဖုန်းထဲသို့ တိုက်ရိုက်သိမ်းဆည်းပြီးပါပြီ');
-                    return;
-                } catch (eSave) {
-                    if (eSave && eSave.name === 'AbortError') return;
-                }
-            }
-            // 3. Fallback click on direct download link (which has Data-URI fallback for WebViews)
             var linkEl = document.getElementById('mobileDirectDownloadLink');
             if (linkEl) linkEl.click();
         };
@@ -6350,7 +6302,7 @@
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(function() {
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateY(96px)';
+                toast.style.transform = 'translateY(-96px)';
             }, 3400);
         };
 
